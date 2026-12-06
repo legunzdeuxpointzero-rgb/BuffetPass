@@ -1,0 +1,49 @@
+{% extends "core/base.html" %}
+{% block title %}Tableau de bord – BuffetPass{% endblock %}
+{% block content %}
+<span class="eyebrow">SUIVI EN DIRECT</span>
+<h1>Tableau de bord</h1>
+{% if not evenement %}
+  <div class="card">Aucun événement. Créez-en un dans l'<a href="{% url 'admin:index' %}">administration</a>.</div>
+{% else %}
+<form method="get" class="dashboard-toolbar noprint">
+  <select name="evenement" aria-label="Choisir un événement" onchange="this.form.submit()">
+    {% for e in evenements %}<option value="{{ e.id }}" {% if e.id == evenement.id %}selected{% endif %}>{{ e }}</option>{% endfor %}
+  </select>
+  <a class="tool-link" href="{% url 'inscrire_ticket' %}"><svg class="icon" aria-hidden="true"><use href="#icon-user-plus"/></svg>Inscrire un participant</a>
+  <a class="tool-link" href="{% url 'badges' evenement.id %}"><svg class="icon" aria-hidden="true"><use href="#icon-ticket"/></svg>Badges QR</a>
+  <a class="tool-link" href="{% url 'historique_csv' evenement.id %}"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>Export CSV</a>
+  <small id="maj"></small>
+</form>
+<div class="grid" style="margin-bottom:18px">
+  <div class="kpi"><b id="k-inscrits">–</b><span>Inscrits</span></div>
+  <div class="kpi"><b id="k-presents">–</b><span>Participants servis</span></div>
+  <div class="kpi"><b id="k-acceptes" class="ok">–</b><span>Passages acceptés</span></div>
+  <div class="kpi"><b id="k-refuses" class="ko">–</b><span>Passages refusés</span></div>
+</div>
+<div class="card"><h2>Par prestation</h2><div id="prestations"></div></div>
+<div class="card"><h2>Par menu</h2><table><thead><tr><th>Menu</th><th>Inscrits</th><th>Prestations servies</th></tr></thead><tbody id="menus"></tbody></table></div>
+<div class="card"><h2>Derniers passages</h2><table><thead><tr><th>Heure</th><th>Participant</th><th>Prestation</th><th>Statut</th><th>Agent</th></tr></thead><tbody id="derniers"></tbody></table></div>
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function maj() {
+  try {
+    const r = await fetch("{% url 'api_stats' evenement.id %}");
+    if (!r.ok) return;
+    const s = await r.json();
+    for (const k of ['inscrits','presents','acceptes','refuses']) document.getElementById('k-' + k).textContent = s[k];
+    document.getElementById('prestations').innerHTML = s.prestations.map((p) => {
+      const pct = p.capacite ? Math.min(100, Math.round(100 * p.servis / p.capacite)) : 0;
+      return `<p style="margin:.4em 0"><b>${esc(p.nom)}</b> — ${p.servis} / ${p.capacite}</p><div class="bar"><i style="width:${pct}%"></i></div>`;
+    }).join('') || '<small>Aucune prestation.</small>';
+    document.getElementById('menus').innerHTML = s.menus.map((m) => `<tr><td>${esc(m.nom)}</td><td>${m.inscrits}</td><td>${m.servis}</td></tr>`).join('');
+    document.getElementById('derniers').innerHTML = s.derniers.map((d) =>
+      `<tr><td>${esc(d.heure)}</td><td>${esc(d.participant)}</td><td>${esc(d.prestation)}</td>
+       <td class="${d.statut === 'ACCEPTE' ? 'ok' : 'ko'}">${d.statut === 'ACCEPTE' ? 'Accepté' : 'Refusé'}${d.motif ? ' – ' + esc(d.motif) : ''}</td><td>${esc(d.agent)}</td></tr>`).join('');
+    document.getElementById('maj').textContent = 'Actualisé à ' + new Date().toLocaleTimeString('fr-FR');
+  } catch (e) {}
+}
+maj(); setInterval(maj, 5000);
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "core/base.html" %}
+{% block title %}Inscrire un participant – BuffetPass{% endblock %}
+{% block content %}
+<h1>Inscrire des participants</h1>
+<div class="card">
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="analyser">
+    <p><label><b>Menu</b><br><select name="menu" style="width:100%">
+      {% for m in menus %}<option value="{{ m.id }}" {% if m.id|stringformat:"s" == menu_id|stringformat:"s" %}selected{% endif %}>{{ m.evenement.nom }} – {{ m.nom }}</option>{% endfor %}
+    </select></label></p>
+    <p><label><b>Lien(s) du ticket</b> – un par ligne (lien de réservation ou de billet)<br>
+      <textarea name="liens" rows="3" style="width:100%;font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px" placeholder="https://ticket-event-dmqq.onrender.com/reservation/…">{{ liens }}</textarea></label></p>
+    <button class="btn"><svg class="icon" aria-hidden="true"><use href="#icon-ticket"/></svg>Lire le ticket</button>
+  </form>
+</div>
+
+{% if billets %}
+<div class="card">
+  <h2>Vérifiez puis inscrivez</h2>
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="inscrire"><input type="hidden" name="menu" value="{{ menu.id }}"><input type="hidden" name="count" value="{{ billets|length }}">
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th></th><th>Nom</th><th>Billet</th><th>Paiement</th></tr></thead><tbody>
+      {% for b in billets %}
+      <tr>
+        <td>{% if b.code and not b.deja and b.paye is not False %}<input type="checkbox" name="inclure-{{ forloop.counter0 }}" {% if b.inclure %}checked{% endif %}>{% endif %}</td>
+        <td><input name="nom-{{ forloop.counter0 }}" value="{{ b.nom }}" placeholder="Nom du participant" style="width:100%">
+          <input type="hidden" name="code-{{ forloop.counter0 }}" value="{{ b.code }}"><input type="hidden" name="lien-{{ forloop.counter0 }}" value="{{ b.lien }}">
+          <input type="hidden" name="reference-{{ forloop.counter0 }}" value="{{ b.reference }}"><input type="hidden" name="numero-{{ forloop.counter0 }}" value="{{ b.numero }}"><input type="hidden" name="total-{{ forloop.counter0 }}" value="{{ b.total }}"></td>
+        <td>{{ b.reference|default:"—" }}{% if b.total > 1 %} <small>({{ b.numero }}/{{ b.total }})</small>{% endif %}</td>
+        <td>
+          {% if b.deja %}<span class="ko">Déjà inscrit : {{ b.deja }}</span>
+          {% elif b.paye is True %}<span class="ok">Payé ✔</span>
+          {% elif b.paye is False %}<span class="ko">Non payé / expiré</span>
+          {% else %}<span class="ko">Paiement non vérifié</span> <small>(cochez si vous l'avez vérifié)</small>{% endif %}
+          {% if b.autre_evenement %}<br><span class="ko">⚠ Ticket pour « {{ b.evenement }} », pas pour {{ menu.evenement.nom }}</span>{% endif %}
+          {% if b.note %}<br><small>{{ b.note }}</small>{% endif %}
+        </td>
+      </tr>{% endfor %}
+    </tbody></table></div>
+    <p><button class="btn big"><svg class="icon" aria-hidden="true"><use href="#icon-user-plus"/></svg>Inscrire les billets cochés</button></p>
+  </form>
+</div>
+{% endif %}
+
+<div class="card"><h2>Dernières inscriptions</h2><table>
+  <thead><tr><th>Participant</th><th>Menu</th><th>Billet</th></tr></thead>
+  <tbody>{% for i in recents %}<tr><td>{{ i.participant }}</td><td>{{ i.evenement.nom }} – {{ i.menu.nom }}</td>
+    <td>{{ i.reference_externe }}{% if i.total_billets > 1 %} ({{ i.numero_billet }}/{{ i.total_billets }}){% endif %}</td></tr>
+  {% empty %}<tr><td colspan="3">Aucune inscription.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

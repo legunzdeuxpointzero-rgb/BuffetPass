@@ -1,0 +1,125 @@
+{% extends "core/base.html" %}
+{% block title %}Scanner – BuffetPass{% endblock %}
+{% block head %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  #reader { width:100%; max-width:420px; margin:auto; border-radius:12px; overflow:hidden; }
+  .presta { display:flex; align-items:center; gap:10px; padding:12px; border:2px solid var(--line); border-radius:10px; margin-bottom:8px; cursor:pointer; }
+  .presta.sel { border-color:var(--main); background:#252c17; } .presta.off { opacity:.45; cursor:not-allowed; }
+  .presta .nom { flex:1; font-weight:600; } .big { font-size:1.2rem; padding:14px; width:100%; }
+  .msg { padding:14px; border-radius:10px; font-weight:600; margin-bottom:12px; }
+  .msg.ok { background:#253017; color:var(--ok); } .msg.ko { background:#351b19; color:var(--ko); }
+</style>
+{% endblock %}
+{% block content %}
+<h1>Scanner</h1>
+{% if not evenements %}
+  <div class="card">Aucun événement actif. Créez-en un dans l'administration.</div>
+{% else %}
+<div class="card">
+  <p><label>Événement&nbsp;: <select id="evenement">{% for e in evenements %}<option value="{{ e.id }}">{{ e.nom }}</option>{% endfor %}</select></label></p>
+  <div id="reader"></div>
+  <p style="text-align:center"><button class="btn sec" id="btn-camera" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-camera"/></svg>Démarrer la caméra</button></p>
+  <form id="manuel" style="display:flex;gap:8px">
+    <input id="code" placeholder="Code saisi / lecteur externe" autocomplete="off" style="flex:1">
+    <button class="btn" type="submit"><svg class="icon" aria-hidden="true"><use href="#icon-scan"/></svg>Vérifier</button>
+  </form>
+</div>
+
+<div id="resultat" class="card" hidden>
+  <div id="message"></div>
+  <div id="participant"></div>
+  <div id="liste"></div>
+  <button class="btn big" id="btn-confirmer" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg>Confirmer la remise</button>
+  <p style="text-align:center"><button class="btn sec" id="btn-suivant" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg>Scanner suivant</button></p>
+</div>
+{% endif %}
+{% csrf_token %}
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+  if (!$('evenement')) return;
+
+  let scanner = null, enCours = false, inscription = null, choix = null, requestId = null;
+
+  async function post(url, data) {
+    const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':csrf}, body:JSON.stringify(data)});
+    return r.json();
+  }
+  const nouvelId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
+
+  function afficherMessage(ok, texte) {
+    $('message').innerHTML = texte ? `<div class="msg ${ok ? 'ok' : 'ko'}">${esc(texte)}</div>` : '';
+  }
+
+  function afficherPrestations(liste) {
+    $('liste').innerHTML = liste.map((p) => {
+      const off = p.restant <= 0;
+      return `<div class="presta ${off ? 'off' : ''} ${choix === p.id ? 'sel' : ''}" data-id="${p.id}" data-off="${off ? 1 : 0}">
+        <span class="nom">${esc(p.nom)} <small class="tag">${esc(p.categorie)}</small></span>
+        <span>${p.max === 0 ? '<span class="ko">non inclus</span>' : `${p.utilises}/${p.max} utilisé · <b>${p.restant} restant</b>`}</span></div>`;
+    }).join('');
+    document.querySelectorAll('.presta').forEach((el) => el.addEventListener('click', () => {
+      if (el.dataset.off === '1') return;
+      choix = Number(el.dataset.id); requestId = nouvelId();
+      afficherPrestations(liste);
+      $('btn-confirmer').disabled = false;
+    }));
+  }
+
+  async function verifier(code) {
+    if (enCours || !code) return;
+    enCours = true;
+    try { scanner && scanner.pause(true); } catch (e) {}
+    const res = await post('/api/verifier/', {code, evenement: $('evenement').value});
+    $('resultat').hidden = false; choix = null; $('btn-confirmer').disabled = true;
+    if (!res.ok) {
+      inscription = null; $('participant').innerHTML = ''; $('liste').innerHTML = ''; $('btn-confirmer').hidden = true;
+      afficherMessage(false, res.motif);
+      return;
+    }
+    inscription = res.inscription; $('btn-confirmer').hidden = false;
+    afficherMessage(true, '');
+    $('participant').innerHTML = `<h2>${esc(inscription.nom)}</h2>
+      <p>Menu <span class="tag">${esc(inscription.menu)}</span> · ${esc(inscription.evenement)}
+      ${inscription.ticket_externe ? ' · <span class="tag">ticket externe</span>' : ''}${inscription.reference ? ' · ' + esc(inscription.reference) + (inscription.total_billets > 1 ? ` (billet ${inscription.numero_billet}/${inscription.total_billets})` : '') : ''}<br>
+      <small style="color:var(--mut)">${esc(inscription.email)} ${esc(inscription.telephone)}</small></p>
+      <p><b>Choisissez la prestation à servir :</b></p>`;
+    afficherPrestations(res.prestations);
+  }
+
+  $('btn-confirmer').addEventListener('click', async () => {
+    if (!inscription || !choix) return;
+    $('btn-confirmer').disabled = true;            // bloque le double clic
+    const res = await post('/api/confirmer/', {inscription: inscription.id, prestation: choix, request_id: requestId});
+    afficherMessage(res.ok, res.ok ? (res.doublon ? 'Déjà enregistré (doublon ignoré).' : 'Remise confirmée ✔') : 'Refusé : ' + res.motif);
+    choix = null; requestId = null;
+    if (res.prestations) afficherPrestations(res.prestations);
+    if (navigator.vibrate) navigator.vibrate(res.ok ? 80 : [120, 60, 120]);
+  });
+
+  function suivant() {
+    $('resultat').hidden = true; inscription = null; choix = null; enCours = false; $('code').value = '';
+    try { scanner && scanner.resume(); } catch (e) {}
+    $('code').focus();
+  }
+  $('btn-suivant').addEventListener('click', suivant);
+
+  $('manuel').addEventListener('submit', (e) => { e.preventDefault(); enCours = false; verifier($('code').value.trim()); });
+
+  $('btn-camera').addEventListener('click', async () => {
+    if (!window.Html5Qrcode) { alert('Bibliothèque de scan non chargée (connexion internet requise). Utilisez la saisie manuelle.'); return; }
+    try {
+      scanner = new Html5Qrcode('reader');
+      await scanner.start({facingMode:'environment'}, {fps:10, qrbox:{width:250, height:250}}, (texte) => verifier(texte.trim()));
+      $('btn-camera').hidden = true;
+    } catch (err) {
+      alert("Caméra indisponible : " + err + "\nLa caméra exige https:// ou http://localhost. Utilisez la saisie manuelle sinon.");
+    }
+  });
+  $('code').focus();
+})();
+</script>
+{% endblock %}

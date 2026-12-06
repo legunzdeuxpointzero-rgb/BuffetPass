@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}
+{% block title %}Historique – BuffetPass{% endblock %}
+{% block content %}
+<h1>Historique des passages</h1>
+{% if not evenement %}<div class="card">Aucun événement.</div>{% else %}
+<form method="get" style="margin-bottom:12px">
+  <select name="evenement" onchange="this.form.submit()">{% for e in evenements %}<option value="{{ e.id }}" {% if e.id == evenement.id %}selected{% endif %}>{{ e }}</option>{% endfor %}</select>
+  <select name="statut" onchange="this.form.submit()">
+    <option value="">Tous</option><option value="ACCEPTE" {% if statut == "ACCEPTE" %}selected{% endif %}>Acceptés</option>
+    <option value="REFUSE" {% if statut == "REFUSE" %}selected{% endif %}>Refusés</option>
+  </select>
+  <a class="tool-link" href="{% url 'historique_csv' evenement.id %}"><svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>Exporter en CSV</a>
+</form>
+<div class="card" style="overflow-x:auto"><table>
+  <thead><tr><th>Date</th><th>Participant</th><th>Prestation</th><th>Statut</th><th>Agent</th></tr></thead>
+  <tbody>
+  {% for p in passages %}
+    <tr><td>{{ p.cree_le|date:"d/m H:i:s" }}</td>
+      <td>{% if p.inscription %}{{ p.inscription.participant }}{% else %}<i>{{ p.code_scanne }}</i>{% endif %}</td>
+      <td>{{ p.prestation.nom|default:"—" }}</td>
+      <td class="{% if p.statut == 'ACCEPTE' %}ok{% else %}ko{% endif %}">{{ p.get_statut_display }}{% if p.motif %} – {{ p.motif }}{% endif %}</td>
+      <td>{{ p.agent.get_username|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="5">Aucun passage.</td></tr>{% endfor %}
+  </tbody></table></div>
+{% endif %}
+{% endblock %}

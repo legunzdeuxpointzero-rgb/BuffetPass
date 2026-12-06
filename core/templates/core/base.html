@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}BuffetPass{% endblock %}</title>
+<style>
+  :root { color-scheme:dark; --bg:#090b08; --card:#151811; --txt:#f4f6ed; --mut:#9da394; --main:#c7f31c; --ok:#c7f31c; --ko:#ff786c; --line:#2b3024; }
+  * { box-sizing:border-box; }
+  body { min-height:100vh; margin:0; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:radial-gradient(ellipse at 50% -24%,#283414 0,transparent 42%),var(--bg); color:var(--txt); }
+  nav { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px max(18px,calc((100vw - 1180px)/2)); border-bottom:1px solid var(--line); background:rgba(9,11,8,.92); color:var(--txt); backdrop-filter:blur(16px); }
+  nav a, nav button { display:inline-flex; align-items:center; gap:8px; color:var(--mut); text-decoration:none; background:none; border:0; border-radius:999px; padding:9px 12px; font:inherit; font-size:.88rem; cursor:pointer; transition:background .18s ease,color .18s ease; }
+  nav a:hover, nav button:hover { color:var(--txt); background:#20251a; }
+  nav .brand { color:var(--txt); font-weight:850; font-size:1.05rem; letter-spacing:.04em; margin-right:10px; }
+  .icon-defs { position:absolute; width:0; height:0; overflow:hidden; }
+  .icon { display:inline-block; width:1.15em; height:1.15em; flex:0 0 auto; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:-.2em; }
+  nav .brand .icon { width:1.25em; height:1.25em; color:var(--main); }
+  nav form { margin:0 0 0 auto; }
+  main { width:min(1180px,100%); margin:0 auto; padding:30px 22px 56px; }
+  a { color:var(--main); text-underline-offset:3px; }
+  .card { overflow-x:auto; background:linear-gradient(145deg,#191d14,#12140f); border:1px solid var(--line); border-radius:20px; padding:22px; margin-bottom:18px; box-shadow:0 14px 36px rgba(0,0,0,.16); }
+  h1 { font-size:clamp(1.7rem,4vw,2.4rem); line-height:1.1; letter-spacing:-.045em; margin:.15em 0 .8em; }
+  h2 { font-size:1.08rem; letter-spacing:-.015em; margin:0 0 .8em; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:11px 9px; border-bottom:1px solid var(--line); font-size:.92rem; }
+  th { color:var(--mut); font-weight:600; font-size:.78rem; text-transform:uppercase; letter-spacing:.07em; }
+  input, select, textarea, button.btn { font:inherit; padding:11px 13px; border:1px solid #353b2d; border-radius:11px; background:#10120d; color:var(--txt); }
+  input::placeholder, textarea::placeholder { color:#72796b; }
+  input:focus, select:focus, textarea:focus { outline:2px solid rgba(199,243,28,.32); border-color:var(--main); }
+  button.btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; background:var(--main); color:#10130b; border-color:var(--main); cursor:pointer; font-weight:750; transition:transform .16s ease,filter .16s ease; }
+  button.btn:hover:not(:disabled) { filter:brightness(1.08); transform:translateY(-1px); }
+  button.btn:disabled { opacity:.45; cursor:not-allowed; }
+  button.btn.sec { background:#20241a; color:var(--txt); border-color:#343a2b; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
+  .kpi { position:relative; overflow:hidden; background:linear-gradient(145deg,#1b2014,#13160f); border:1px solid var(--line); border-radius:18px; padding:19px; }
+  .kpi::after { position:absolute; top:-28px; right:-24px; width:86px; height:86px; border-radius:50%; background:rgba(199,243,28,.07); content:""; }
+  .kpi b { display:block; font-size:clamp(1.8rem,4vw,2.35rem); letter-spacing:-.05em; }
+  .kpi span { color:var(--mut); font-size:.83rem; }
+  .ok { color:var(--ok); font-weight:650; }
+  .ko { color:var(--ko); font-weight:650; }
+  .bar { background:#303629; border-radius:99px; height:8px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--main); border-radius:inherit; }
+  .tag { display:inline-block; padding:4px 9px; border-radius:99px; background:#2b3518; color:var(--main); font-size:.78rem; font-weight:650; }
+  .eyebrow { color:var(--main); font-size:.72rem; font-weight:800; letter-spacing:.16em; }
+  .dashboard-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:18px; }
+  .dashboard-toolbar select { min-width:190px; }
+  .tool-link { display:inline-flex; align-items:center; min-height:42px; padding:9px 13px; border:1px solid var(--line); border-radius:999px; color:var(--txt); background:#171a13; font-size:.87rem; text-decoration:none; }
+  .tool-link:hover { border-color:#647a29; color:var(--main); }
+  .dashboard-toolbar #maj { margin-left:auto; color:var(--mut); }
+  @media (max-width:640px) {
+    nav { padding:9px 12px; gap:4px; }
+    nav .brand { width:100%; margin:0; padding:5px 8px; }
+    nav a, nav button { padding:8px 9px; font-size:.81rem; }
+    nav form { margin:0; }
+    main { padding:24px 14px 40px; }
+    .card { padding:17px; border-radius:16px; }
+    table { min-width:580px; }
+    .dashboard-toolbar #maj { width:100%; margin-left:0; }
+  }
+  @media print {
+    :root { color-scheme:light; --txt:#111; --mut:#555; --line:#ddd; }
+    nav, .noprint { display:none !important; }
+    body, .card, .kpi { background:#fff !important; color:#111 !important; box-shadow:none; }
+    main { width:100%; padding:0; }
+  }
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="icon-ticket" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 10v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-10Z"/><path d="M13 7v2m0 3v2m0 3v1"/></symbol>
+  <symbol id="icon-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3M4 16v3a1 1 0 0 0 1 1h3m8 0h3a1 1 0 0 0 1-1v-3"/><path d="M7 12h10"/></symbol>
+  <symbol id="icon-user-plus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M3 21v-2a6 6 0 0 1 6-6h2m6-4v8m-4-4h8"/></symbol>
+  <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></symbol>
+  <symbol id="icon-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M4 4v4h4"/></symbol>
+  <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M2 14h4m4-6h4m4 8h4"/></symbol>
+  <symbol id="icon-logout" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></symbol>
+  <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></symbol>
+  <symbol id="icon-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></symbol>
+  <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M14 5h-4L8 7H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2-2Z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
+  <symbol id="icon-login" viewBox="0 0 24 24"><path d="M14 8l4 4-4 4m4-4H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></symbol>
+</svg>
+<nav>
+  <a class="brand" href="{% url 'home' %}"><svg class="icon" aria-hidden="true"><use href="#icon-ticket"/></svg>BUFFETPASS</a>
+  {% if user.is_authenticated %}
+    <a href="{% url 'scanner' %}"><svg class="icon" aria-hidden="true"><use href="#icon-scan"/></svg>Scanner</a>
+    {% if user.is_staff %}
+      <a href="{% url 'inscrire_ticket' %}"><svg class="icon" aria-hidden="true"><use href="#icon-user-plus"/></svg>Inscrire un participant</a>
+      <a href="{% url 'dashboard' %}"><svg class="icon" aria-hidden="true"><use href="#icon-grid"/></svg>Tableau de bord</a>
+      <a href="{% url 'historique' %}"><svg class="icon" aria-hidden="true"><use href="#icon-history"/></svg>Historique</a>
+      <a href="{% url 'admin:index' %}"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg>Administration</a>
+    {% endif %}
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit"><svg class="icon" aria-hidden="true"><use href="#icon-logout"/></svg>Déconnexion ({{ user.get_username }})</button></form>
+  {% endif %}
+</nav>
+<main>{% for m in messages %}<div class="card ok">{{ m }}</div>{% endfor %}{% block content %}{% endblock %}</main>
+</body>
+</html>

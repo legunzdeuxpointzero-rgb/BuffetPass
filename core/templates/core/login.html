@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block title %}Connexion – BuffetPass{% endblock %}
+{% block content %}
+<div class="card" style="max-width:380px;margin:40px auto">
+  <h1>Connexion</h1>
+  <form method="post">{% csrf_token %}
+    {% if form.errors %}<p class="ko">Identifiant ou mot de passe incorrect.</p>{% endif %}
+    <p><input name="username" placeholder="Identifiant" autocomplete="username" required style="width:100%" autofocus></p>
+    <p><input name="password" type="password" placeholder="Mot de passe" autocomplete="current-password" required style="width:100%"></p>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn" style="width:100%"><svg class="icon" aria-hidden="true"><use href="#icon-login"/></svg>Se connecter</button>
+  </form>
+</div>
+{% endblock %}

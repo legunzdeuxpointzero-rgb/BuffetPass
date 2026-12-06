@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block title %}Mon billet – {{ inscription.evenement.nom }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:420px;margin:20px auto;text-align:center">
+  <small style="color:var(--mut)">{{ inscription.evenement.nom }} · {{ inscription.evenement.date|date:"d/m/Y" }}</small>
+  <h1>{{ inscription.participant }}</h1>
+  <p><span class="tag">Menu {{ inscription.menu.nom }}</span></p>
+  <img src="{% url 'billet_qr' inscription.token %}" alt="QR Code" style="width:260px;max-width:90%">
+  <p style="color:var(--mut);font-size:.85rem">Présentez ce QR Code à chaque prestation.</p>
+  <table style="text-align:left">
+    <thead><tr><th>Prestation</th><th>Utilisées</th><th>Restantes</th></tr></thead>
+    <tbody>{% for p in prestations %}<tr><td>{{ p.nom }}</td><td>{{ p.utilises }}/{{ p.max }}</td><td>{{ p.restant }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="noprint"><small>Conservez ce lien (ou faites une capture d'écran) :<br>
+    <input value="{{ lien_billet }}" readonly style="width:100%;margin-top:4px" onclick="this.select()"></small></p>
+  <p class="noprint"><button class="btn sec" onclick="window.print()"><svg class="icon" aria-hidden="true"><use href="#icon-printer"/></svg>Imprimer</button></p>
+</div>
+{% endblock %}

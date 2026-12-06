@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}
+{% block title %}Badges – {{ evenement.nom }}{% endblock %}
+{% block head %}<style>
+  .badges { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
+  .badge { background:#10120d; border:1px dashed #4a503d; border-radius:16px; padding:16px; text-align:center; page-break-inside:avoid; }
+  .badge img { width:150px; height:150px; } .badge b { display:block; } .badge small { color:var(--mut); }
+  @media print { .badge { background:#fff; border-color:#888; } .badge small { color:#555; } .badge .tag { background:#eee; color:#111; } }
+</style>{% endblock %}
+{% block content %}
+<h1>Badges – {{ evenement.nom }}</h1>
+<p class="noprint"><button class="btn" onclick="window.print()"><svg class="icon" aria-hidden="true"><use href="#icon-printer"/></svg>Imprimer</button></p>
+<div class="badges">
+{% for i in inscriptions %}
+  <div class="badge"><small>{{ evenement.nom }}</small><img src="{% url 'qr_png' i.id %}" alt="QR"><b>{{ i.participant }}</b><span class="tag">{{ i.menu.nom }}</span></div>
+{% empty %}<p>Aucune inscription.</p>{% endfor %}
+</div>
+{% endblock %}
